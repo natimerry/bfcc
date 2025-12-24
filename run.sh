@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-set -e
-
+set -x
 BF=${1:-bf.bf}
 OUT=hello
 

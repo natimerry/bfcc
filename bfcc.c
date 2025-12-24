@@ -36,16 +36,17 @@ void emitx86_64(FILE *out, IR *ir, u64 len) {
                "extern getchar\n"
                "\n"
                "section .bss\n"
-               "tape: resb 30000\n"
+               "tape: resb %lu\n"
                "\n"
                "section .text\n"
                "main:\n"
-               "    lea r12, [rel tape]\n");
+               "    lea r12, [rel tape]\n",totalstack);
 
 
   for (u64 i =0; i < len; i++)
   {
-    fprintf(out, "\nL%llu:\n",i);
+    if (ir[i].kind == IR_LOOP_START || ir[i].kind == IR_LOOP_END)
+      fprintf(out, "\nL%llu:\n",i);
     switch (ir[i].kind)
     {
       case IR_PTR_ADD:
@@ -69,8 +70,6 @@ void emitx86_64(FILE *out, IR *ir, u64 len) {
         fprintf(out, "cmp byte [r12], 0\n\t");
         fprintf(out, "je L%d\n\t",ir[i].jump);
         break;
-
-
       case IR_LOOP_END:
         fprintf(out, "cmp byte [r12], 0\n\t");
         fprintf(out, "jne L%d\n\t",ir[i].jump);
@@ -187,7 +186,7 @@ IR *lex_input(char *src, u64 len, u64 *out_len) {
     case '>':
     case '<': {
       int delta = (c == '>') ? 1 : -1;
-
+      totalstack += delta;
       if (ir_len > 0 && last_kind == IR_PTR_ADD) {
         ir[ir_len - 1].value += delta;
       } else {
